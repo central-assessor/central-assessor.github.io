@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Habilita: teste da pasta da equipe</title>
+<style>
+:root{--side:#0c1a2b;--bg:#eef2f6;--ink:#15202e;--ink-2:#3a4656;--ink-3:#667283;--line:#d7dde6;--line-2:#b4bfcd;--ok:#0a6b60;--erro:#b0372d;--al:#fdf5d3;--al-l:#e2c84a;--al-i:#5f5100}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 "Source Sans 3","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--side);color:#fff;padding:16px 24px}header h1{margin:0;font-size:20px}header div{color:#a9bcd3;font-size:13.5px}
+main{max-width:1000px;margin:0 auto;padding:18px 20px 50px}
+section{background:#fff;border:1px solid var(--line);border-radius:8px;margin-bottom:14px;padding:14px 18px}
+h2{margin:0 0 8px;font-size:16px;color:var(--side)}p{margin:0 0 10px}.nota{color:var(--ink-3);font-size:13.5px}
+.lin{display:flex;gap:10px;align-items:end;flex-wrap:wrap}label{font-size:13px;color:var(--ink-3)}label>*{display:block;margin-top:3px}
+input,select,textarea{font:inherit;border:1px solid var(--line-2);border-radius:5px;padding:6px 9px;background:#fff;color:var(--ink)}
+button{font:inherit;border:1px solid var(--line-2);border-radius:5px;padding:7px 14px;background:#fff;cursor:pointer}button:disabled{opacity:.45;cursor:default}
+button.pri{background:var(--side);border-color:var(--side);color:#fff;font-weight:600}
+table{width:100%;border-collapse:collapse;margin-top:10px}th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;text-align:left;color:var(--ink-2);background:#f3f6f9}th,td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.ok{color:var(--ok);font-weight:700}.no{color:var(--erro);font-weight:700}
+.al{background:var(--al);border:1px solid var(--al-l);color:var(--al-i);border-radius:6px;padding:8px 12px;margin-top:10px}.al:empty{display:none}
+textarea{width:100%;min-height:190px;font:13px/1.45 Consolas,monospace;margin-top:10px}
+</style></head><body>
+<header><h1>Teste da pasta da equipe</h1><div>Confere quem lê e quem grava em cada pasta. Só usa dados fictícios.</div></header>
+<main>
+<section><h2>1. Quem é você neste teste</h2>
+<div class="lin"><label>Nome<input id="nome" maxlength="30" autocomplete="off"></label>
+<label>Função<select id="perfil"><option value="">Escolha…</option><option value="apoio">Apoio</option><option value="gestor">Gestor</option><option value="assessor">Assessor</option></select></label>
+<button class="pri" id="bPasta" disabled>Escolher a pasta da equipe</button><span class="nota" id="pTx"></span></div><div class="al" id="aPasta"></div></section>
+
+<section><h2>2. Permissões</h2><p class="nota">O teste tenta gravar nas três pastas, inclusive nas que não são da sua função.</p>
+<button class="pri" id="bPerm" disabled>Testar as três pastas</button><div id="tPerm"></div><div class="al" id="aPerm"></div></section>
+
+<section><h2>3. Um PDS fictício passando de mão em mão</h2><p class="nota">Na ordem: apoio, gestor, assessor. Cada um faz a sua parte no próprio computador.</p>
+<div class="lin"><button class="pri" id="bPds" disabled>Fazer a minha parte</button><button id="bZip" disabled>Gravar um arquivo de 15 MB</button></div><div class="al" id="aPds"></div><div id="tPds"></div></section>
+
+<section><h2>4. O que chegou dos outros</h2><p class="nota">A lista se atualiza sozinha. Deixe esta página aberta enquanto a outra pessoa testa.</p><div id="tOut" class="nota">Escolha a pasta para começar.</div></section>
+
+<section><h2>5. Resultado</h2><div class="lin"><button class="pri" id="bRel" disabled>Copiar o resultado</button><button id="bLimpa" disabled>Apagar os arquivos que eu gravei</button><span class="nota" id="rTx"></span></div><textarea id="rel" readonly hidden></textarea></section>
+</main>
+<script>
+'use strict';
+const $=i=>document.getElementById(i),PRE='teste_habilita_';
+const PASTAS=[['1-entrada',['apoio','gestor']],['2-distribuicao',['gestor']],['3-analise',['gestor','assessor']]];
+const NOMEF={apoio:'Apoio',gestor:'Gestor',assessor:'Assessor'},MINHA={apoio:'1-entrada',gestor:'2-distribuicao',assessor:'3-analise'};
+const PDS=PRE+'pds_2026-900214.json',ZIP=PRE+'arquivo_15MB.bin';
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const hora=d=>new Date(d).toLocaleTimeString('pt-BR');
+let raiz=null,perm=[],vistos={},pds={},primeira=true,lendo=false,zipMs='',falhas={};
+const eu=()=>({nome:$('nome').value.trim(),perfil:$('perfil').value});
+const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'x';
+const meuPerm=()=>PRE+'perm_'+eu().perfil+'_'+slug(eu().nome)+'.json';
+function motivo(e){return({NotFoundError:'a pasta não foi encontrada',NotAllowedError:'sem permissão',NoModificationAllowedError:'a pasta é só de leitura',InvalidModificationError:'a gravação foi recusada',QuotaExceededError:'sem espaço'})[e&&e.name]||'erro do computador ('+(e&&e.name||'desconhecido')+')'}
+function botoes(){const u=eu(),q=u.nome&&u.perfil;$('bPasta').disabled=!q||!!raiz;$('nome').disabled=$('perfil').disabled=!!raiz;
+  ['bPerm','bPds','bRel','bLimpa'].forEach(b=>$(b).disabled=!raiz);$('bZip').disabled=!raiz||u.perfil!=='apoio'}
+$('nome').oninput=$('perfil').onchange=botoes;
+async function gravar(pasta,arq,dado){const d=await raiz.getDirectoryHandle(pasta),f=await d.getFileHandle(arq,{create:true}),w=await f.createWritable();
+  try{await w.write(dado)}catch(e){try{await w.abort()}catch(_){}throw e}await w.close()}
+async function ler(pasta,arq){const d=await raiz.getDirectoryHandle(pasta),f=await (await d.getFileHandle(arq)).getFile();return JSON.parse(await f.text())}
+
+$('bPasta').onclick=async()=>{
+  if(!window.showDirectoryPicker){$('aPasta').textContent='Abra esta página no Google Chrome ou no Microsoft Edge.';return}
+  let h;try{h=await showDirectoryPicker({mode:'readwrite',id:'habilita-teste-equipe'})}catch(e){if(e.name!=='AbortError')$('aPasta').textContent='A pasta não abriu: '+motivo(e)+'.';return}
+  usarPasta(h)};
+async function usarPasta(h){
+  const falta=[];for(const [p] of PASTAS){try{await h.getDirectoryHandle(p)}catch(e){falta.push(p)}}
+  if(falta.length){$('aPasta').textContent='Não achei nesta pasta: '+falta.join(', ')+'. Crie no SharePoint com esses nomes, espere sincronizar e escolha a pasta de novo.';return}
+  raiz=h;$('aPasta').textContent='';$('pTx').textContent='Pasta: '+h.name;botoes();await vigiar();setInterval(vigiar,5000)}
+
+$('bPerm').onclick=async()=>{const u=eu();$('bPerm').disabled=true;perm=[];
+  for(const [p,quem] of PASTAS){const r={p,deve:quem.includes(u.perfil),le:false,grava:false,erro:''};
+    try{const d=await raiz.getDirectoryHandle(p);for await(const _ of d.keys())break;r.le=true}catch(e){r.erro=motivo(e)}
+    try{await gravar(p,meuPerm(),JSON.stringify({tipo:'perm',nome:u.nome,perfil:u.perfil,em:new Date().toISOString()}));await ler(p,meuPerm());r.grava=true}catch(e){r.erro=motivo(e)}
+    perm.push(r)}
+  $('tPerm').innerHTML='<table><tr><th>Pasta</th><th>Lê</th><th>Grava neste computador</th></tr>'+perm.map(r=>`<tr><td>${r.p}</td><td>${r.le?'<span class="ok">✓</span>':'<span class="no">Não lê</span>'}</td><td>${frase(r)}</td></tr>`).join('')+'</table>';
+  const d=perm.filter(r=>!r.deve&&r.grava).map(r=>r.p);
+  $('aPerm').textContent=d.length?'Veja na página de outra pessoa se o seu arquivo chegou em '+d.join(' e ')+'. Se não chegar, o SharePoint bloqueou.':'';
+  $('bPerm').disabled=false;vigiar()};
+function frase(r){if(r.deve)return r.grava?'<span class="ok">✓</span> Gravou':'<span class="no">Não gravou</span>: '+E(r.erro);
+  return r.grava?'Gravou aqui; falta ver se chega aos outros':'<span class="ok">✓</span> Bloqueado, como deve ser ('+E(r.erro)+')'}
+
+$('bPds').onclick=async()=>{const u=eu(),p=MINHA[u.perfil],a=$('aPds');a.textContent='';await vigiar();
+  if(u.perfil==='gestor'&&!pds['1-entrada']){a.textContent='A entrada do apoio ainda não chegou. Espere aparecer na tabela.';return}
+  if(u.perfil==='assessor'&&!pds['2-distribuicao']){a.textContent='A distribuição do gestor ainda não chegou. Espere aparecer na tabela.';return}
+  const x={apoio:{empresa:'EXEMPLO ENGENHARIA LTDA',rt:'Ana Exemplo · AVA-03'},gestor:{assessor:'Assessor do teste'},assessor:{resultado:'Aprovado até o AVA-03'}}[u.perfil];
+  try{await gravar(p,PDS,JSON.stringify({tipo:'pds',pds:'2026/900214',nome:u.nome,perfil:u.perfil,em:new Date().toISOString(),...x}))}catch(e){a.textContent='Não gravou em '+p+': '+motivo(e)+'.'}
+  vigiar()};
+$('bZip').onclick=async()=>{const b=$('bZip'),a=$('aPds');b.disabled=true;a.textContent='';const t=performance.now(),u=new Uint8Array(15*1048576);for(let i=0;i<u.length;i+=65536)crypto.getRandomValues(u.subarray(i,i+65536));
+  try{await gravar('1-entrada',ZIP,u);zipMs=Math.round(performance.now()-t)/1000+' s para gravar neste computador'}catch(e){a.textContent='O arquivo de 15 MB não gravou: '+motivo(e)+'.'}b.disabled=false;vigiar()};
+
+async function vigiar(){if(!raiz||lendo)return;lendo=true;const agora=Date.now(),linhas=[];pds={};falhas={};
+  try{for(const [p,quem] of PASTAS){try{const d=await raiz.getDirectoryHandle(p);
+    for await(const [n,h] of d.entries()){if(h.kind!=='file'||!n.startsWith(PRE))continue;
+      let o,f;try{f=await h.getFile();o=n.startsWith(ZIP.slice(0,-4))?{tipo:'zip',nome:'Apoio',perfil:'apoio',em:new Date(f.lastModified).toISOString()}:JSON.parse(await f.text())}catch(e){falhas[p+'/'+n]=motivo(e);continue}
+      const k=p+'/'+n+'/'+o.em;if(!vistos[k])vistos[k]={em:agora,ja:primeira};
+      if(n===PDS)pds[p]=o;linhas.push({p,n,o,v:vistos[k],deve:quem.includes(o.perfil),copia:(n!==PDS&&n!==ZIP&&!n.startsWith(PRE+'perm_'))||/ \(\d+\)|-[A-Z0-9-]*[A-Z][A-Z0-9-]*\./.test(n),meu:o.perfil===eu().perfil&&(o.tipo==='zip'||o.nome===eu().nome)})}
+  }catch(e){falhas[p]=motivo(e)}}}finally{lendo=false;primeira=false}
+  window._linhas=linhas;mostrar(linhas)}
+function demora(l){if(l.v.ja)return'já estava na pasta';const s=Math.max(0,Math.round((l.v.em-new Date(l.o.em))/1000));return'chegou em '+(s<60?s+' s':Math.floor(s/60)+' min '+s%60+' s')}
+function sit(l){if(l.copia)return'<span class="no">Cópia duplicada: duas pessoas gravaram o mesmo arquivo</span>';return l.deve?'<span class="ok">✓</span> Certo':'<span class="no">Não devia ter chegado: a permissão da pasta não segurou</span>'}
+function mostrar(ls){
+  const out=ls.filter(l=>!l.meu),f=Object.entries(falhas);
+  $('tOut').innerHTML=(out.length?'<table><tr><th>Pasta</th><th>Quem gravou</th><th>O quê</th><th>Tempo</th><th>Situação</th></tr>'+out.map(l=>`<tr><td>${l.p}</td><td>${E(l.o.nome)}${l.o.tipo==='zip'?'':' · '+E(NOMEF[l.o.perfil]||l.o.perfil)}</td><td>${{perm:'teste de permissão',pds:'parte do PDS',zip:'arquivo de 15 MB'}[l.o.tipo]||'outro'}</td><td>${demora(l)}</td><td>${sit(l)}</td></tr>`).join('')+'</table>':'Nada de outra pessoa ainda.')+f.map(([k,m])=>`<p>${E(k)}: não abriu, ${E(m)}.</p>`).join('');
+  const a=pds['1-entrada'],b=pds['2-distribuicao'],c=pds['3-analise'],t=o=>o?`<div class="nota">${E(o.nome)} · ${hora(o.em)}</div>`:'';
+  $('tPds').innerHTML=a||b||c?`<table><tr><th>PDS</th><th>Entrada</th><th>Distribuição</th><th>Análise</th></tr><tr><td>2026/900214</td><td>${a?E(a.empresa)+t(a):'–'}</td><td>${b?E(b.assessor)+t(b):'–'}</td><td>${c?E(c.resultado)+t(c):'–'}</td></tr></table>`:''}
+
+$('bRel').onclick=async()=>{await vigiar();const u=eu(),L=['TESTE DA PASTA DA EQUIPE · '+new Date().toLocaleString('pt-BR'),'Função: '+NOMEF[u.perfil],'','PERMISSÕES NESTE COMPUTADOR'];
+  if(!perm.length)L.push('não testadas');perm.forEach(r=>L.push(`${r.p}: lê ${r.le?'sim':'NÃO'} · grava ${r.grava?'sim':'não'} · devia gravar ${r.deve?'sim':'não'}${r.erro?' · '+r.erro:''}`));
+  L.push('','PDS FICTÍCIO',PASTAS.map(([p])=>p+' '+(pds[p]?'ok':'falta')).join(' · '));if(zipMs)L.push('15 MB: '+zipMs);
+  L.push('','O QUE CHEGOU DOS OUTROS');const o=(window._linhas||[]).filter(l=>!l.meu);if(!o.length)L.push('nada');
+  o.forEach(l=>L.push(`${l.p}: ${NOMEF[l.o.perfil]||'?'} · ${l.o.tipo} · ${demora(l)} · ${l.copia?'CÓPIA DUPLICADA':l.deve?'certo':'NÃO DEVIA TER CHEGADO'}`));
+  Object.entries(falhas).forEach(([k,m])=>L.push(k+': não abriu, '+m));
+  const t=$('rel');t.hidden=false;t.value=L.join('\n');t.select();let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true}catch(e){try{ok=document.execCommand('copy')}catch(_){}}
+  $('rTx').textContent=ok?'Copiado, sem nomes de pessoas.':'Selecione o texto abaixo e copie.'};
+$('bLimpa').onclick=async()=>{const u=eu();await vigiar();const alvo=(window._linhas||[]).filter(l=>l.meu);
+  if(!alvo.length){$('rTx').textContent='Não há arquivos seus deste teste.';return}
+  if(!confirm('Apagar '+alvo.length+' arquivo(s) deste teste que você gravou?'))return;let n=0;
+  for(const l of alvo){try{await (await raiz.getDirectoryHandle(l.p)).removeEntry(l.n);n++}catch(e){}}
+  $('rTx').textContent=n+' de '+alvo.length+' arquivo(s) apagado(s).';vigiar()};
+botoes();
+</script></body></html>
