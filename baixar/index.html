@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>Baixar · Laudo de Avaliação</title>
+<style>
+:root{--ink:#15202e;--ink-2:#3a4656;--ink-3:#5c6878;--line:#d7dde6;--side:#0c1a2b;--azul:#0d4a9e;--ok:#157a3a}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font:15px/1.5 "Source Sans 3","Segoe UI",system-ui,sans-serif;color:var(--ink);background-color:var(--side);background-image:linear-gradient(rgba(140,175,215,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(140,175,215,.06) 1px,transparent 1px);background-size:24px 24px}
+main{max-width:620px;margin:48px auto;background:#fff;border-radius:12px;padding:32px 36px}
+h1{font-size:24px;margin:0;line-height:1.25}
+.sit{margin:4px 0 0;color:var(--ink-3)}
+ul{margin:20px 0 0;padding-left:18px;color:var(--ink-2)}li+li{margin-top:4px}
+a[aria-disabled=true]{opacity:.6;pointer-events:none}
+.bt{display:block;text-align:center;text-decoration:none;margin:24px 0 0;background:var(--side);color:#fff;border:0;border-radius:8px;padding:14px 18px;font-size:17px;font-weight:650}
+.bt:hover{background:#17304d}
+.sub{margin:8px 0 0;font-size:13.5px;color:var(--ink-3)}
+.lk{color:var(--azul);text-decoration:underline;text-underline-offset:2px}
+a:focus-visible{outline:3px solid #6cb4ee;outline-offset:2px}
+.ok{margin:16px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:8px;color:var(--ink-2)}.ok b:first-child{color:var(--ok)}
+.err{margin:16px 0 0;padding:12px 14px;border:1px solid #e3b0ab;border-radius:8px;background:#fdf1f0;color:#8f2a22}
+.out{margin:24px 0 0;padding-top:18px;border-top:1px solid var(--line);display:grid;gap:8px;font-size:14px}
+.out div{display:flex;justify-content:space-between;gap:4px 16px;flex-wrap:wrap}.out span{color:var(--ink-2)}
+@media(max-width:680px){main{margin:16px 12px;padding:24px 20px}}
+</style></head><body>
+<main>
+<h1>Laudo de Avaliação · Versão 99.11</h1>
+<p class="sit">28/12/2026 · 4,7 MB</p>
+<ul><li>Metodologia e amostras trazidas de outro laudo.</li><li>Fotos das amostras importadas de uma planilha.</li></ul>
+<a class="bt" href="Laudo_Avaliacao_v99.11.0.html" download="vigente.html" data-s="efafb802389975dd6b084631952d0eb2081b38e47303de0db117ec09d6717733">Baixar</a>
+<p class="sub">Salva na pasta Downloads com o nome vigente.html.</p>
+<div id="m" role="status"></div>
+<div class="out">
+<div><span>Com o número da versão no nome</span><a class="lk" href="Laudo_Avaliacao_v99.11.0.html" download="Laudo_Avaliacao_v99.11.0.html" data-s="efafb802389975dd6b084631952d0eb2081b38e47303de0db117ec09d6717733">Baixar</a></div>
+<div><span>Em .zip, se a rede bloquear o arquivo</span><a class="lk" href="Laudo_Avaliacao_v99.11.0.zip" download="Laudo_Avaliacao_v99.11.0.zip" data-s="447229d1750ea3d3bbd58055732cf7cb9020506d4a2f8541e734df56d6d292a2">Baixar .zip</a></div>
+<div><span>Versão anterior: 99.9.1, de 22/12/2026</span><a class="lk" href="Laudo_Avaliacao_v99.9.1.html" download="Laudo_Avaliacao_v99.9.1.html" data-s="9f0f78c4078cd64491fdb2c72463cafcef5d966e7666190f13cef19588723046">Baixar a 99.9.1</a></div>
+</div>
+</main>
+<script>
+/* Baixa, confere se o arquivo chegou inteiro e salva. Sem script, os links baixam direto. */
+const m = document.getElementById("m"), L = [...document.querySelectorAll("a[data-s]")];
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+L.forEach(a => a.addEventListener("click", async e => {
+  e.preventDefault();
+  const nome = a.getAttribute("download"), rot = a.textContent;
+  L.forEach(x => x.setAttribute("aria-disabled", "true")); a.textContent = "Baixando…"; m.innerHTML = "";
+  try {
+    const r = await fetch(a.getAttribute("href")); if (!r.ok) throw 0;
+    const b = await r.arrayBuffer();
+    if (hex(await crypto.subtle.digest("SHA-256", b)) !== a.dataset.s) throw 0;
+    const u = URL.createObjectURL(new Blob([b], { type: "application/octet-stream" })), k = document.createElement("a");
+    k.href = u; k.download = nome; document.body.append(k); k.click(); k.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+    m.innerHTML = `<p class="ok"><b>✓ Baixado:</b> <b>${nome}</b>.${nome === "vigente.html" ? " Se já havia um arquivo com esse nome na pasta, o navegador salva como “vigente (1).html”: apague o antigo e baixe de novo." : ""}</p>`;
+  } catch (x) {
+    m.innerHTML = `<p class="err"><b>O arquivo não foi baixado.</b> ${/zip$/.test(nome) ? "Atualize a página e tente de novo." : "Atualize a página e tente de novo; se continuar, a rede pode ter bloqueado: use o .zip abaixo."}</p>`;
+  }
+  a.textContent = rot; L.forEach(x => x.removeAttribute("aria-disabled"));
+}));
+</script></body></html>
